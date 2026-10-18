@@ -3,7 +3,6 @@
     "commit": "",
     "pr": ""
   },
-  "model": "claude-opus-4-7",
   "statusLine": {
     "type": "command",
     "command": "bash /home/sidsub/.claude/statusline-command.sh"
