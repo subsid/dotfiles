@@ -23,6 +23,9 @@ remap_keyboard() {
     info "Remapping keyboard ctrl/caps"
     sleep 2
     setxkbmap -option "ctrl:swapcaps" -option "altwin:swap_lalt_lwin"
+    # Move right Alt to mod3 so i3 can bind it separately from left Alt
+    xmodmap -e "remove mod1 = Alt_R"
+    xmodmap -e "add mod3 = Alt_R"
     last_remap_time=$current_time
 }
 

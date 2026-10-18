@@ -13,6 +13,9 @@
 set $super Mod4
  # Alt key
 set $alt Mod1
+
+# Right Alt only (remapped from Mod1 to Mod3 by keyboard_remap.sh)
+set $ralt Mod3
 set $home /home/sidsub
 
 # Font for window titles. Will also be used by the bar unless a different font
@@ -254,6 +257,9 @@ bindsym XF86AudioMute exec --no-startup-id $home/workspace/dotfiles/scripts/pact
 bindsym $super+equal exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
 bindsym $super+minus exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
 bindsym $super+m exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
+bindsym $ralt+equal exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
+bindsym $ralt+minus exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
+bindsym $ralt+m exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
 
 # Sreen brightness controls
 set $brightness_step 5%
