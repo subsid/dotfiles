@@ -24,6 +24,19 @@
 - Focus on technical accuracy over validation
 - No emojis unless explicitly requested
 
+### Explanations
+- Write explanations and summaries about 80% of the way to ASD-STE100
+  (Simplified Technical English):
+  - Short sentences (about 20 words max). One idea per sentence.
+  - Active voice. Imperative mood for steps.
+  - One term per concept; do not alternate synonyms.
+  - Common words; no idioms or filler.
+  - Lists for steps, tables for comparisons.
+- Does not apply to code, commit messages, or casual back-and-forth.
+- When a diagram or HTML page would explain better than text, use the
+  `explain` skill. Saved artifacts live in `~/Dropbox/notes/artifacts/`
+  (index: `INDEX.md`); check there for prior explanations before redoing one.
+
 ### Subagent Usage
 - For any codebase exploration task (finding files, tracing dependencies,
   understanding architecture, searching for patterns), delegate to the
