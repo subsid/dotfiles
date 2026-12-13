@@ -377,7 +377,7 @@ setup_cron_jobs() {
 
   info "Example cron jobs:"
   echo "  # Renewal script (everyday at 10am)"
-  echo "  0 10 * * * /home/sidsub/miniconda3/bin/python3 /home/sidsub/Dropbox/notes/finance/mandelbrot/fetch.py --ledger-file-path /home/sidsub/Dropbox/notes/finance/ledger.dat --ledger-price-db-update --price-db-path /home/sidsub/Dropbox/notes/finance/ledger-files/prices.db > /home/sidsub/Dropbox/notes/finance/mandelbrot/fetch.log 2>&1"
+  echo "  0 10 * * * $HOME/miniconda3/bin/python3 $HOME/Dropbox/notes/finance/mandelbrot/fetch.py --ledger-file-path $HOME/Dropbox/notes/finance/ledger.dat --ledger-price-db-update --price-db-path $HOME/Dropbox/notes/finance/ledger-files/prices.db > $HOME/Dropbox/notes/finance/mandelbrot/fetch.log 2>&1"
   echo ""
   echo "  # Ledger updates"
   echo "  [your ledger command here]"

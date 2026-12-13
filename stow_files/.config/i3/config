@@ -16,7 +16,6 @@ set $alt Mod1
 
 # Right Alt only (remapped from Mod1 to Mod3 by keyboard_remap.sh)
 set $ralt Mod3
-set $home /home/sidsub
 
 # Font for window titles. Will also be used by the bar unless a different font
 # is used in the bar {} block below.
@@ -27,7 +26,7 @@ floating_modifier $super
 
 # start a terminal
 # bindsym $super+Return exec 'TERMINAL=alacritty i3-sensible-terminal'
-bindsym $super+Return exec $home/.cargo/bin/alacritty
+bindsym $super+Return exec ~/.cargo/bin/alacritty
 
 # alacritty --working-directory="$(pwd)"
 
@@ -38,10 +37,10 @@ exec --no-startup-id nm-applet
 exec --no-startup-id flatpak run org.flameshot.Flameshot
 
 # Full screenshot
-bindsym Print --release exec flatpak run org.flameshot.Flameshot full -c -p $home/screenshot
+bindsym Print --release exec flatpak run org.flameshot.Flameshot full -c -p ~/screenshot
 
 # Interactive screenshot
-bindsym $super+Print --release exec flatpak run org.flameshot.Flameshot gui -p $home/screenshot
+bindsym $super+Print --release exec flatpak run org.flameshot.Flameshot gui -p ~/screenshot
 
 # bindsym Print --release exec scrot -u -e 'mv $f ~/screenshot/'
 # bindsym $super+Print --release exec scrot -f -s -e 'mv $f ~/screenshot/'
@@ -71,7 +70,7 @@ bindsym $super+Shift+d exec i3-dmenu-desktop --dmenu="dmenu -i -fn 'Noto Sans:si
 
 # bindsym $super+Shift+d exec dmenu_run
 # Rofi launcher
-bindsym $super+space exec $home/workspace/dotfiles/scripts/rofi-bangs.sh
+bindsym $super+space exec ~/workspace/dotfiles/scripts/rofi-bangs.sh
 bindsym $super+d exec rofi -show drun # Config saved in ~/.config/rofi/config
 
 # change focus
@@ -198,24 +197,23 @@ mode "resize" {
 
 bindsym $super+r mode "resize"
 
-bindsym $super+Shift+x exec $home/.i3/i3lock-multimonitor/lock -i ~/.lock.png
+bindsym $super+Shift+x exec ~/.i3/i3lock-multimonitor/lock -i ~/.lock.png
 
 # autostart
 exec --no-startup-id xsettingsd &
 exec --no-startup-id picom -b
-exec --no-startup-id xrandr --output eDP-1-1 --mode 1920x1080
 exec --no-startup-id /usr/bin/dropbox start &
 exec --no-startup-id feh --bg-scale ~/.wallpaper.png
 exec --no-startup-id sh -c 'systemctl --user start greenclip.service'
-exec --no-startup-id $home/workspace/dotfiles/scripts/battery_notify &
-exec --no-startup-id $home/.local/bin/anki &
+exec --no-startup-id ~/workspace/dotfiles/scripts/battery_notify &
+exec --no-startup-id ~/.local/bin/anki &
 
-exec_always --no-startup-id $home/workspace/dotfiles/scripts/setupmonitor
-exec_always --no-startup-id $home/workspace/dotfiles/scripts/tap_enable
+exec_always --no-startup-id ~/workspace/dotfiles/scripts/setupmonitor
+exec_always --no-startup-id ~/workspace/dotfiles/scripts/tap_enable
 
 # Swap left control-capslock, alt-super globally
 # exec_always setxkbmap -option "ctrl:swapcaps" -option "altwin:swap_lalt_lwin"
-exec_always --no-startup-id bash $home/workspace/dotfiles/scripts/keyboard_remap.sh &
+exec_always --no-startup-id bash ~/workspace/dotfiles/scripts/keyboard_remap.sh &
 
 
 # For office keyboard, don't swap alt and super.
@@ -249,17 +247,17 @@ client.placeholder          #2f343f #2f343f #d8dee8 #2f343f #2f343f
 client.background           #2f343f
 
 # Pulse Audio controls
-bindsym XF86AudioRaiseVolume exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
-bindsym XF86AudioLowerVolume exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
-bindsym XF86AudioMute exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
+bindsym XF86AudioRaiseVolume exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
+bindsym XF86AudioLowerVolume exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
+bindsym XF86AudioMute exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
 
 # Alternate volume keys (Logitech roller is unreliable)
-bindsym $super+equal exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
-bindsym $super+minus exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
-bindsym $super+m exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
-bindsym $ralt+equal exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
-bindsym $ralt+minus exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
-bindsym $ralt+m exec --no-startup-id $home/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
+bindsym $super+equal exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
+bindsym $super+minus exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
+bindsym $super+m exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
+bindsym $ralt+equal exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh +5% # increase sound volume
+bindsym $ralt+minus exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh -5% # decrease sound volume
+bindsym $ralt+m exec --no-startup-id ~/workspace/dotfiles/scripts/pactl_volume.sh M # mute sound
 
 # Sreen brightness controls
 set $brightness_step 5%
@@ -267,7 +265,7 @@ bindsym XF86MonBrightnessUp exec brightnessctl set +$brightness_step # increase 
 bindsym XF86MonBrightnessDown exec brightnessctl set $brightness_step- # decrease screen brightness
 
 # Touchpad controls
-# bindsym XF86TouchpadToggle exec $home/.config/i3/toggletouchpad.sh # toggle touchpad
+# bindsym XF86TouchpadToggle exec ~/.config/i3/toggletouchpad.sh # toggle touchpad
 
 # Media player controls
 bindsym XF86AudioPlay exec playerctl play

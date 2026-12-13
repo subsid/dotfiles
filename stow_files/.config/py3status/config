@@ -90,7 +90,7 @@ pomodoro {
   format_active = "{format}"
   format_stopped = "{format}"
   display_bar = False
-  sound_break_end = "/home/ssubramaniyam/Dropbox/sounds/yougotthis.mp3"
-  sound_pomodoro_start = "/home/ssubramaniyam/Dropbox/sounds/yougotthis.mp3"
-  sound_pomodoro_end = "/home/ssubramaniyam/Dropbox/sounds/ifyousmell.mp3"
+  sound_break_end = "~/Dropbox/sounds/yougotthis.mp3"
+  sound_pomodoro_start = "~/Dropbox/sounds/yougotthis.mp3"
+  sound_pomodoro_end = "~/Dropbox/sounds/ifyousmell.mp3"
 }

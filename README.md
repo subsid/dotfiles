@@ -79,5 +79,5 @@ No arguments runs the full interactive setup from top to bottom.
 
 - Keep `~/.gitconfig.local` (gitignored) for machine-specific git config (signing key, etc.)
 - Store API keys in `~/.extra` — GPG-encrypt it, do not commit it
-- i3 config has a `$home` variable — update it if your username changes
+- i3, tmux, Claude and systemd configs use `~`, `$HOME` or `%h`, not a fixed username. i3 still expects this repo at `~/workspace/dotfiles`.
 - Init git submodules before running the setup script: `git submodule init && git submodule update`

@@ -107,7 +107,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "bash /home/sidsub/.claude/statusline-command.sh"
+    "command": "bash \"$HOME/.claude/statusline-command.sh\""
   },
   "effortLevel": "high",
   "tui": "default",
