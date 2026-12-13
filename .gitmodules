@@ -1,19 +1,19 @@
 [submodule "scripts/rofi-emoji"]
 	path = scripts/rofi-emoji
-	url = git@github.com:Mange/rofi-emoji
+	url = https://github.com/Mange/rofi-emoji
 [submodule "scripts/rofi-pass"]
 	path = scripts/rofi-pass
-	url = git@github.com:carnager/rofi-pass
+	url = https://github.com/carnager/rofi-pass
 [submodule "scripts/rofi-file-browser-extended"]
 	path = scripts/rofi-file-browser-extended
-	url = git@github.com:marvinkreis/rofi-file-browser-extended
+	url = https://github.com/marvinkreis/rofi-file-browser-extended
     ignore = untracked
 [submodule "scripts/rofi-calc"]
 	path = scripts/rofi-calc
-	url = git@github.com:svenstaro/rofi-calc
+	url = https://github.com/svenstaro/rofi-calc
 [submodule "scripts/rofi"]
 	path = scripts/rofi
-	url = git@github.com:davatorium/rofi
+	url = https://github.com/davatorium/rofi
 [submodule "config/emacs.d"]
 	path = stow_files/.emacs.d
 	url = git@github.com:subsid/emacs.d
