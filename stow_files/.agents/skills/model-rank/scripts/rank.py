@@ -3,7 +3,7 @@
 
 Consolidates published benchmark scores (no benchmarks are run here): each
 Artificial Analysis index is percentile-normalised across the candidate pool,
-then weighted per profile from profiles.yaml.
+then weighted per profile from profiles.toml.
 """
 
 import argparse
@@ -17,7 +17,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SNAPSHOT_PATH = os.path.join(HERE, "snapshot.json")
-PROFILES_PATH = os.path.join(HERE, "profiles.yaml")
+PROFILES_PATH = os.path.join(HERE, "profiles.toml")
 API_URL = "https://artificialanalysis.ai/api/v2/language/models/free"
 API_KEY_ENV = "AA_API_KEY"
 PAGE_SIZE = 200
@@ -279,7 +279,7 @@ def render_audit(rows, profile, snapshot):
     print("unclassified: %d base models   profile: %s   snapshot: %s"
           % (len(rows), profile, snapshot_date))
     print("Add a slug substring to open_weight_slugs (or closed_overrides) in "
-          "profiles.yaml to classify.")
+          "profiles.toml to classify.")
     print("Labs listed in audit_ignore_creators are hidden here; the allowlist "
           "still overrides them.")
     print()
@@ -327,14 +327,18 @@ def render_json(rows, profile, snapshot, weights, top, config):
 
 
 def load_profiles(path):
-    try:
-        import yaml
-    except ImportError:
-        die("pyyaml is required to read %s (pip install pyyaml)" % path)
+    if sys.version_info < (3, 11):
+        die("needs Python 3.11+ for tomllib (running %d.%d)"
+            % sys.version_info[:2])
+    import tomllib
+
     if not os.path.exists(path):
         die("no profiles file at %s" % path)
-    with open(path) as handle:
-        return yaml.safe_load(handle) or {}
+    try:
+        with open(path, "rb") as handle:
+            return tomllib.load(handle)
+    except tomllib.TOMLDecodeError as exc:
+        die("cannot parse %s: %s" % (path, exc))
 
 
 def parse_args(argv=None):
@@ -342,7 +346,7 @@ def parse_args(argv=None):
         description="Rank LLMs for a task profile from published benchmark scores."
     )
     parser.add_argument("--profile", default="general",
-                        help="profile name from profiles.yaml (default: general)")
+                        help="profile name from profiles.toml (default: general)")
     parser.add_argument("--top", type=int, default=20, help="rows to print (default: 20)")
     parser.add_argument("--open-audit", action="store_true",
                         help="list models with no open/closed classification yet")
@@ -356,7 +360,7 @@ def parse_args(argv=None):
     parser.add_argument("--api-key", default=None,
                         help="Artificial Analysis key (default: $%s)" % API_KEY_ENV)
     parser.add_argument("--snapshot", default=SNAPSHOT_PATH, help="snapshot file path")
-    parser.add_argument("--profiles", default=PROFILES_PATH, help="profiles file path")
+    parser.add_argument("--profiles", default=PROFILES_PATH, help="profiles file path (TOML)")
     parser.add_argument("--list-profiles", action="store_true",
                         help="print available profiles and their weights")
     return parser.parse_args(argv)

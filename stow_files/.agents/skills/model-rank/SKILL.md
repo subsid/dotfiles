@@ -49,7 +49,7 @@ new models land in this list rather than being guessed at.
 | --- | --- |
 | `score` | Weighted percentile across the profile's indices, 0-100 |
 | `Intel`, `Fin`, `Econ`, `Strat`, `Eng`, `Legal`, `Med` | Raw Artificial Analysis index scores (0-100), `-` = not measured |
-| `open` | `yes` only when the slug matches the `open_weight_slugs` allowlist in `profiles.yaml`; unlisted models print `no` |
+| `open` | `yes` only when the slug matches the `open_weight_slugs` allowlist in `profiles.toml`; unlisted models print `no` |
 | `$in/$out` | USD per 1M input/output tokens, `-` = unpublished |
 | `*` after score | Model lacks an index the profile weights; weights renormalised over what it has |
 
@@ -68,7 +68,7 @@ capability. A `score` of 99 means top of the field today, not a fixed standard.
 - The `open` flag is a curated allowlist, not a lookup. Labs mix open and closed
   releases — Meta's Muse Wonder is closed while Muse Spark Open is open, Alibaba
   keeps Qwen4-Max API-only, MiniMax M4 shipped without weights. An unlisted open
-  model shows `no` until its slug is added to `profiles.yaml`. Never infer
+  model shows `no` until its slug is added to `profiles.toml`. Never infer
   openness from the creator.
 - `--open-audit` is the only honest path to keeping that list current. Run it, do
   not trust a silent `no`.
@@ -79,10 +79,10 @@ capability. A `score` of 99 means top of the field today, not a fixed standard.
 
 ## Changing the ranking
 
-- Edit `scripts/profiles.yaml` to reweight or add a profile. Available indices
+- Edit `scripts/profiles.toml` to reweight or add a profile. Available indices
   are listed at the top of that file. Unknown index names fail loudly.
 - Reclassify an open/closed mistake by editing `open_weight_slugs` (slug
-  substrings, default closed) or `closed_overrides` in `profiles.yaml`. Do not
+  substrings, default closed) or `closed_overrides` in `profiles.toml`. Do not
   edit the API payload.
 - `audit_ignore_creators` hides labs that ship no weights from `--open-audit`. It
   only suppresses audit noise and never classifies: a slug match still wins.

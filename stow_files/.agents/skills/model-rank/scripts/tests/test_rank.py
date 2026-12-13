@@ -159,23 +159,33 @@ def test_open_only_filter_excludes_closed_models():
 
 
 def test_unknown_profile_exits(tmp_path):
-    profiles = tmp_path / "profiles.yaml"
+    profiles = tmp_path / "profiles.toml"
     profiles.write_text(
-        "profiles:\n  general:\n    weights:\n      intelligence_index: 1.0\n"
-        "open_weight_slugs: []\nclosed_overrides: []\n"
+        "[profiles.general.weights]\nintelligence_index = 1.0\n"
     )
     with pytest.raises(SystemExit):
         rank.main(["--profiles", str(profiles), "--profile", "nope"])
 
 
 def test_profile_referencing_unknown_index_exits(tmp_path):
-    profiles = tmp_path / "profiles.yaml"
+    profiles = tmp_path / "profiles.toml"
     profiles.write_text(
-        "profiles:\n  bad:\n    weights:\n      made_up_index: 1.0\n"
-        "open_weight_slugs: []\nclosed_overrides: []\n"
+        "[profiles.bad.weights]\nmade_up_index = 1.0\n"
     )
     with pytest.raises(SystemExit):
         rank.main(["--profiles", str(profiles), "--profile", "bad"])
+
+
+def test_malformed_profiles_file_exits(tmp_path):
+    profiles = tmp_path / "profiles.toml"
+    profiles.write_text("[profiles.bad\nthis is not toml")
+    with pytest.raises(SystemExit):
+        rank.main(["--profiles", str(profiles)])
+
+
+def test_missing_profiles_file_exits(tmp_path):
+    with pytest.raises(SystemExit):
+        rank.main(["--profiles", str(tmp_path / "absent.toml")])
 
 
 def test_shipped_profiles_only_use_known_indices():
