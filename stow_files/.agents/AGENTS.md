@@ -42,6 +42,11 @@
   understanding architecture, searching for patterns), delegate to the
   `explore` subagent. Do not run grep/find/read directly for exploration.
 
+### Herdr Sessions
+- Never run `herdr server stop`, `workspace close` or `pane close` against the
+  default session. They kill live panes and anything running in them.
+- Run config experiments in a named session: `herdr --session test`.
+
 ### Code Changes
 - Always prefer editing existing files over creating new ones
 - Read files before editing them

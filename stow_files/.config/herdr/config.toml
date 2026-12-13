@@ -1,0 +1,108 @@
+onboarding = false
+# Herdr TUI config, modelled on ~/.config/tmux/tmux.conf.
+# ~/.config/herdr/config.toml
+# Reload after edits: herdr server reload-config   (or prefix+shift+r)
+# Validate:          herdr config check
+
+[theme]
+name = "catppuccin"
+
+auto_switch = false
+[terminal]
+# tmux used `-c "#{pane_current_path}"` for new windows, splits and panes.
+new_cwd = "follow"
+
+[ui]
+# tmux look: shared divider borders, no outer frame around the pane area.
+pane_gaps = false
+pane_outer_borders = false
+tab_bar_position = "bottom"
+
+# tmux `set -g mouse on`.
+mouse_capture = true
+copy_on_select = true
+
+# No sidebar by default: workspaces and agents stay reachable with prefix+w
+# and prefix+g. prefix+b brings the sidebar back. `compact` would keep a
+# narrow status rail instead of zero width.
+sidebar_start_collapsed = true
+sidebar_collapsed_mode = "hidden"
+
+# tmux `bind c new-window -c "#{pane_current_path}"` opens a window instantly.
+prompt_new_tab_name = false
+confirm_close = true
+
+# Sidebar agent order: attention queue (blocked, working, done) instead of
+# grouped by workspace. alt+j / alt+k walk it.
+agent_panel_sort = "priority"
+
+status_indicators = "symbols"
+[keys]
+# tmux `set -g prefix C-Space`. Alacritty maps Ctrl+Space to NUL and herdr
+# decodes NUL as ctrl+space, so this matches the tmux prefix exactly.
+prefix = "ctrl+space"
+
+# --- panes -------------------------------------------------------------
+# One rule: ctrl+alt moves between herdr panes, from any pane.
+# Plain ctrl+h/j/k/l belong to whatever runs inside the pane (vim window
+# movement, shell backspace/kill-line/clear). herdr cannot tell which program
+# holds the terminal, so binding the plain keys here would take them away from
+# vim. prefix+h/j/k/l works too, and ctrl+alt+backslash is "last pane" (tmux C-\).
+focus_pane_left = ["prefix+h", "ctrl+alt+h"]
+focus_pane_down = ["prefix+j", "ctrl+alt+j"]
+focus_pane_up = ["prefix+k", "ctrl+alt+k"]
+focus_pane_right = ["prefix+l", "ctrl+alt+l"]
+
+# tmux `bind -n C-\ select-pane -l`.
+last_pane = ["prefix+tab", "ctrl+alt+backslash"]
+
+# tmux `bind % split-window -h` (side by side) and `bind '"' split-window -v`.
+# prefix+v / prefix+minus are herdr's defaults and always work; % and " are
+# kept for tmux muscle memory.
+split_vertical = ["prefix+v", "prefix+%"]
+split_horizontal = ["prefix+minus", "prefix+\""]
+
+# --- tabs (tmux windows) -----------------------------------------------
+# tmux `bind c`, `bind ,`, default n/p.
+new_tab = ["prefix+c", "ctrl+alt+c"]
+rename_tab = ["prefix+shift+t", "prefix+comma"]
+next_tab = ["prefix+n", "ctrl+alt+]"]
+previous_tab = ["prefix+p", "ctrl+alt+["]
+
+# Agent navigation: cycle the agents in the sidebar.
+previous_agent = "alt+k"
+next_agent = "alt+j"
+
+# Navigate mode (prefix+w). Defaults use j/k for panes and arrows for
+# workspaces, which does nothing in a single-pane workspace. Swap that:
+# j/k change workspace, h/l change pane, arrows keep working for panes.
+navigate_workspace_up = "k"
+navigate_workspace_down = "j"
+navigate_pane_up = ""
+navigate_pane_down = ""
+
+# Jump straight to workspace N. Tabs keep the default prefix+1..9.
+switch_workspace = "alt+1..9"
+
+# Reorder tabs. tmux used `bind -n S-Left/S-Right swap-window + select-window`.
+# Arrows and vim h/l both work.
+move_tab_previous = ["alt+shift+left", "alt+shift+h"]
+move_tab_next = ["alt+shift+right", "alt+shift+l"]
+
+# tmux `bind C-k send-keys C-k`: prefix+ctrl+k sends ctrl+k (kill line) to
+# the focused pane. Same for ctrl+l (clear screen).
+[[keys.command]]
+key = "prefix+ctrl+k"
+type = "shell"
+command = "herdr pane send-keys \"$HERDR_ACTIVE_PANE_ID\" ctrl+k"
+
+[[keys.command]]
+key = "prefix+ctrl+l"
+type = "shell"
+command = "herdr pane send-keys \"$HERDR_ACTIVE_PANE_ID\" ctrl+l"
+
+[ui.toast]
+delivery = "off"
+
+[ui.sound]
+enabled = false
