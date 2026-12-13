@@ -1,0 +1,87 @@
+# Rank weights + open-weight classification for model-rank.
+#
+# Weights are relative, not fractions: the script renormalises them per model
+# over the indices that model actually has a score for. Available indices:
+#
+#   intelligence_index            AA Intelligence Index (composite reasoning)
+#   finance_and_accounting_index  AA Finance & Accounting capability index
+#   economics_index               AA Economics capability index
+#   strategy_and_ops_index        AA Strategy & Ops capability index
+#   engineering_index             AA Engineering capability index
+#   legal_index                   AA Legal capability index
+#   healthcare_and_medical_index  AA Healthcare & Medical capability index
+
+profiles:
+  general:
+    description: Balanced reasoning across domains, no task specialisation.
+    weights:
+      intelligence_index: 1.0
+
+  finance:
+    description: Ledger work, 10-K/10-Q reading, capital-gains reasoning, planning.
+    weights:
+      finance_and_accounting_index: 0.50
+      economics_index: 0.20
+      strategy_and_ops_index: 0.15
+      intelligence_index: 0.15
+
+  research:
+    description: >
+      Reading papers and long documents. Proxy only: AA publishes no
+      paper-comprehension index, so this leans on the general reasoning
+      composite plus the engineering and economics capability indices.
+    weights:
+      intelligence_index: 0.60
+      engineering_index: 0.20
+      economics_index: 0.20
+
+  learning:
+    description: >
+      Explaining and tutoring. Weakest evidence base of any profile — no
+      benchmark measures teaching quality. Intelligence stands in for
+      content accuracy; judge style by using the model.
+    weights:
+      intelligence_index: 0.70
+      engineering_index: 0.15
+      strategy_and_ops_index: 0.15
+
+# Open-weight classification is an explicit allowlist of slug substrings.
+#
+# Default is CLOSED. This is deliberate: inferring openness from the lab is
+# wrong often enough to be useless. Meta ships Muse Wonder and Muse Ember closed
+# while publishing Muse Spark Open; Alibaba publishes Qwen4 35B A3B but keeps
+# Qwen4-Max API-only; MiniMax M4 has no weights while M3 does. Add a slug when a
+# model is genuinely downloadable, and check before adding.
+open_weight_slugs:
+  - deepseek-v4          # DeepSeek publishes V4 weights
+  - kimi-k3              # Kimi K3 license, downloadable
+  - glm-5                # Z AI GLM-5.x
+  - tencent-hy4
+  - muse-spark-open      # NOT muse-wonder or muse-ember: those are closed
+  - qwen4-35b-a3b        # NOT qwen4-max: API-only
+  - minimax-m3           # NOT minimax-m4: no weights yet
+  - nemotron
+  - gpt-oss
+  - mistral
+  - ling-3               # InclusionAI
+  - olmo
+  - arcee
+
+# Slug substrings that force closed even if an allowlist pattern above matches.
+# Checked before the allowlist, so be specific: "muse-spark-1-3" must not cover
+# "muse-spark-open".
+closed_overrides:
+  - muse-wonder
+  - muse-ember
+  - muse-spark-1-3     # Spark 1.3 is API-only; muse-spark-open stays open
+  - qwen4-max
+  - qwen3-8-max
+  - minimax-m4
+
+# Labs that publish no open-weight models at all, hidden from --open-audit so the
+# report only shows plausible candidates. This suppresses audit noise ONLY: it
+# never classifies anything, and an explicit open_weight_slugs match still wins.
+audit_ignore_creators:
+  - Anthropic
+  - OpenAI
+  - Google
