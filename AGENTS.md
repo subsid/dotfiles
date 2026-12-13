@@ -105,7 +105,9 @@ Start background programs from a systemd user unit, not from an i3 `exec`.
 A bare `exec` line dies silently and nothing restarts it.
 
 - Unit file: `stow_files/.config/systemd/user/<name>.service`
-- Use `Restart=always`, `RestartSec=2`, `StartLimitIntervalSec=0`.
+- Use `Restart=always`, `RestartSec=2` in `[Service]`, and
+  `StartLimitIntervalSec=0` in `[Unit]` (systemd ignores it in `[Service]`).
+- Use `%h` for the home directory, not a fixed path.
 - Log to the journal. Do not redirect to `/tmp`: systemd-tmpfiles deletes
   those files after 10 days, so the crash log disappears.
 - Do not log to a file from a program that block-buffers stdout. Run the

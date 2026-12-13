@@ -1,15 +1,15 @@
 [Unit]
 Description=greenclip clipboard history daemon
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
 # Run under a pty so greenclip's stdout is line-buffered and messages reach the
 # journal immediately. Without a pty GHC block-buffers stdout to a file and a
 # crash loses the buffered output.
-ExecStart=/usr/bin/script -q -f -e -c "/home/sidsub/bin/greenclip daemon" /dev/null
+ExecStart=/usr/bin/script -q -f -e -c "%h/bin/greenclip daemon" /dev/null
 Restart=always
 RestartSec=2
-StartLimitIntervalSec=0
 StandardOutput=journal
 StandardError=journal
 
