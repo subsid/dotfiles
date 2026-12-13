@@ -98,10 +98,16 @@ check-ssh-agent || eval "$(ssh-agent -s -a ~/.tmp/ssh-agent.sock)" > /dev/null
 # * ~/.extra can be used for other settings you don’t want to commit.
 [ -r "$HOME/.extra" ] && source "$HOME/.extra"
 
-# Attach to tmux when logging in
-if [[ ! $TMUX && -t 0 && $TERM_PROGRAM != vscode ]]; then
-  ta auto
+# Pick a persistent tmux workspace on login: not inside tmux, not in vscode,
+# needs a tty. `ts` runs the same picker later.
+if [[ ! $TMUX && ! $HERDR_ENV && -t 0 && $TERM_PROGRAM != vscode ]]; then
+  if command -v tmux-sessionizer >/dev/null; then
+    tmux-sessionizer
+  else
+    ta auto
+  fi
 fi
+alias ts=tmux-sessionizer
 export ORG_PAGES_DIR=~/Dropbox/notes/org_roam_v2/pages
 
 . "$HOME/.local/share/../bin/env"

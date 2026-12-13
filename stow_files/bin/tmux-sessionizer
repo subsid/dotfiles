@@ -1,0 +1,236 @@
+#!/usr/bin/env bash
+# fzf picker for persistent tmux workspaces. Bound to prefix+s and to `ts`.
+set -euo pipefail
+
+SELF=$(readlink -f "$0")
+TMUX_WORKSPACES=${TMUX_WORKSPACES_BIN:-$(dirname "$SELF")/tmux-workspaces}
+
+# Prompts go through fzf: it owns the terminal in raw mode, so plain `read`
+# cannot do line editing or arrow keys here.
+
+confirm() { # prompt -> 0 yes
+  local tmp answer
+  tmp=$(mktemp) || return 1
+  if ! printf 'no\nyes\n' | fzf --prompt "$1 " --no-info --cycle >"$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  answer=$(cat "$tmp")
+  rm -f "$tmp"
+  [[ $answer == yes ]]
+}
+
+choose_name() { # default -> name
+  local tmp out
+  tmp=$(mktemp) || return 1
+  # With no candidates fzf exits non-zero on Enter, but the query is still
+  # printed; --print-query puts it first.
+  printf '' | fzf --print-query --query "${1:-}" --prompt 'new workspace name> ' \
+    >"$tmp" 2>/dev/null || true
+  out=$(head -1 "$tmp")
+  rm -f "$tmp"
+  printf '%s' "$out"
+}
+
+# Directories for a typed path, like shell Tab completion: "~/wo" lists the
+# dirs in ~ whose name starts with "wo" (case ignored). An empty last part
+# lists the typed dir first, so Enter can accept it. Rows keep the typed
+# prefix, so Tab can copy a row back into the query.
+dir_completions() ( # query
+  shopt -s nullglob nocaseglob
+  local query=$1 parent frag real dir
+  parent=
+  [[ $query == */* ]] && parent=${query%/*}/
+  frag=${query##*/}
+  real=${parent/#\~/$HOME}
+  [[ -n $query && -z $frag && -d $real ]] && printf '%s\n' "$query"
+  for dir in "$real$frag"*/; do
+    dir=${dir%/}
+    dir=${dir##*/}
+    [[ $dir == . || $dir == .. ]] && continue
+    printf '%s%s/\n' "$parent" "$dir"
+  done
+)
+
+choose_dir() { # -> path
+  local tmp start query sel dir rc=0
+  tmp=$(mktemp) || return 1
+  start=${PWD/#"$HOME"/\~}
+  start=${start%/}/
+  dir_completions "$start" |
+    fzf --disabled --print-query --query "$start" --prompt 'directory> ' \
+      --header 'tab complete · enter accept' \
+      --bind "change:reload:$SELF --complete {q}" \
+      --bind 'tab:replace-query' \
+      --with-shell 'bash -c' \
+      --preview 'd={}; ls -1 "${d/#\~/$HOME}" 2>/dev/null | head -20' \
+      >"$tmp" 2>/dev/null || rc=$?
+  query=$(sed -n 1p "$tmp")
+  sel=$(sed -n 2p "$tmp")
+  rm -f "$tmp"
+  # 1 = no match: fall back to the typed path. 130 = Esc.
+  ((rc == 0 || rc == 1)) || return 1
+  dir=${sel:-$query}
+  dir=${dir/#\~/$HOME}
+  [[ -d $dir ]] || return 1
+  [[ $dir == / ]] || dir=${dir%/}
+  printf '%s' "$dir"
+}
+
+server_running() { tmux list-sessions >/dev/null 2>&1; }
+
+ensure_server() {
+  if ! server_running; then
+    "$TMUX_WORKSPACES" restore
+  fi
+}
+
+# ── list ───────────────────────────────────────────────────────────────────
+# Agent state comes from the @agent_state pane option (`tmux-workspaces
+# state`). A window or session shows its most urgent pane. Ranks sort
+# blocked first; 3 means no agent. A pane back at a shell prompt has no
+# agent, whatever its option still says.
+SHELL_RE='^(ba|z|fi|da)?sh$'
+
+state_rank() { # state -> rank
+  case $1 in
+    blocked) printf 0 ;;
+    working) printf 1 ;;
+    idle) printf 2 ;;
+    *) printf 3 ;;
+  esac
+}
+
+state_label() { # rank -> fixed-width colored label
+  case $1 in
+    0) printf '\033[31m● blocked\033[0m ' ;;
+    1) printf '\033[33m◐ working\033[0m ' ;;
+    2) printf '\033[32m○ idle\033[0m    ' ;;
+    *) printf '          ' ;;
+  esac
+}
+
+# Rows are "<target>\t<display>": fzf shows only the display column, and the
+# target survives spaces in window names. Sessions sort by agent state, then
+# by last activity.
+build_list() {
+  server_running || return 0
+  local name sname widx cmd state rank activity wname
+  local -A win_rank=() sess_rank=()
+  while IFS=$'\t' read -r sname widx cmd state; do
+    [[ -n $state && ! $cmd =~ $SHELL_RE ]] || continue
+    rank=$(state_rank "$state")
+    ((rank < ${win_rank[$sname:$widx]:-3})) && win_rank[$sname:$widx]=$rank
+    ((rank < ${sess_rank[$sname]:-3})) && sess_rank[$sname]=$rank
+  done < <(tmux list-panes -a -F $'#{session_name}\t#{window_index}\t#{pane_current_command}\t#{@agent_state}')
+
+  while IFS=$'\t' read -r _rank _activity name; do
+    printf 'session:%s\t%s\033[1m%s\033[0m\n' "$name" "$(state_label "${sess_rank[$name]:-3}")" "$name"
+    tmux list-windows -t "=$name" -F $'#{window_index}\t#{window_name}' |
+      while IFS=$'\t' read -r widx wname; do
+        printf 'window:%s:%s\t%s  %s:%s %s\n' "$name" "$widx" \
+          "$(state_label "${win_rank[$name:$widx]:-3}")" "$name" "$widx" "$wname"
+      done
+  done < <(tmux list-sessions -F $'#{session_activity}\t#{session_name}' |
+    while IFS=$'\t' read -r activity name; do
+      printf '%s\t%s\t%s\n' "${sess_rank[$name]:-3}" "$activity" "$name"
+    done | sort -t$'\t' -k1,1n -k2,2nr)
+  while IFS= read -r name; do
+    tmux has-session -t "=$name" 2>/dev/null ||
+      printf 'saved:%s\t%s\033[2m%s (saved)\033[0m\n' "$name" "$(state_label 3)" "$name"
+  done < <("$TMUX_WORKSPACES" list)
+}
+
+# ── targets ────────────────────────────────────────────────────────────────
+open_target() { # target session:name | window:name:index | saved:name
+  local kind=${1%%:*} rest=${1#*:} name win
+  case $kind in
+    window)
+      name=${rest%%:*}
+      win=${rest#*:}
+      ;;
+    *) name=$rest ;;
+  esac
+  ensure_server
+  case $kind in
+    saved)
+      "$TMUX_WORKSPACES" restore "$name"
+      tmux switch-client -t "=$name" 2>/dev/null || tmux attach -t "=$name"
+      ;;
+    session)
+      tmux switch-client -t "=$name" 2>/dev/null || tmux attach -t "=$name"
+      ;;
+    window)
+      tmux switch-client -t "=$name:$win" 2>/dev/null || tmux attach -t "=$name:$win"
+      ;;
+  esac
+}
+
+preview_target() { # target
+  local kind=${1%%:*} rest=${1#*:} name
+  name=${rest%%:*}
+  if [[ $kind == saved ]]; then
+    "$TMUX_WORKSPACES" show "$name" | awk -F'\t' 'NR>1 {print $1"."$2, $8}'
+    return 0
+  fi
+  tmux list-panes -s -t "=$name" -F '#{window_index}.#{pane_index} #{pane_current_path}' 2>/dev/null
+}
+
+delete_target() { # target
+  local kind=${1%%:*} rest=${1#*:} name win
+  case $kind in
+    window)
+      name=${rest%%:*}
+      win=${rest#*:}
+      tmux kill-window -t "=$name:$win"
+      "$TMUX_WORKSPACES" save
+      ;;
+    *)
+      confirm "delete workspace '$rest'?" || return 0
+      "$TMUX_WORKSPACES" delete "$rest"
+      ;;
+  esac
+}
+
+# ── actions ────────────────────────────────────────────────────────────────
+action_new() {
+  local dir name
+  dir=$(choose_dir) || return 0
+  name=$(choose_name "$(basename "$(readlink -f "$dir")")") || return 0
+  [[ -n $name ]] || return 0
+  tmux new-session -d -s "$name" -c "$dir"
+  "$TMUX_WORKSPACES" save
+  open_target "session:$name"
+}
+
+case "${1:-}" in
+  --list) build_list ;;
+  --preview) preview_target "$2" ;;
+  --complete) dir_completions "${2:-}" ;;
+  --open) open_target "$2" ;;
+  --delete) delete_target "$2" ;;
+  --new) action_new ;;
+  "")
+    ensure_server
+    if ! server_running; then
+      # Nothing saved yet: start a workspace for the current directory, the way
+      # a fresh login used to land in tmux.
+      name=$(basename "$PWD")
+      tmux new-session -d -s "${name:-main}" -c "$PWD" || true
+      "$TMUX_WORKSPACES" save || true
+      printf 'tmux-workspaces: created workspace %s\n' "${name:-main}" >&2
+    fi
+    server_running || exit 0
+    sel=$(build_list |
+      fzf --ansi --with-nth 2 --delimiter $'\t' --no-sort --cycle --height 100% \
+        --layout reverse \
+        --prompt 'workspace> ' \
+        --header $'enter open · ctrl-n new · ctrl-x delete' \
+        --bind "ctrl-n:execute($SELF --new)+reload($SELF --list)" \
+        --bind "ctrl-x:execute($SELF --delete {1})+reload($SELF --list)" \
+        --preview "$SELF --preview {1}")
+    [[ -n $sel ]] || exit 0
+    open_target "${sel%%$'\t'*}"
+    ;;
+  *) echo "usage: tmux-sessionizer [--list|--preview TARGET|--open TARGET|--delete TARGET]" >&2; exit 2 ;;
+esac
