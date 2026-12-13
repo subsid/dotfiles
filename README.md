@@ -58,6 +58,7 @@ Notable setup commands:
 | `--setup-stow` | Init submodules, stow dotfiles, enable systemd user units |
 | `--setup-tmux-plugins` | Install TPM and the tmux plugins |
 | `--setup-herdr` | Install or update Herdr and its Claude/Pi integrations |
+| `--setup-dns` | Route DNS through systemd-resolved, so Tailscale and VPN clients stop overwriting `/etc/resolv.conf` |
 | `--setup-i3` | i3 window manager + py3status + brightness controls |
 | `--setup-nvim` | Neovim (pacman or nightly from AUR) |
 | `--setup-emacs` | Emacs (pacman or build from source) |

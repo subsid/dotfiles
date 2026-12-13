@@ -449,6 +449,42 @@ setup_tmux_plugins() {
   success "tmux plugins installed"
 }
 
+# systemd-resolved owns DNS. NetworkManager, Tailscale and VPN clients then
+# register per-interface DNS with it. Without it, Tailscale and ExpressVPN
+# both rewrite /etc/resolv.conf, and Tailscale adopts the VPN's DNS server
+# as its upstream; DNS stays broken after the VPN disconnects.
+setup_dns() {
+  local ts_dns=0
+  info "Setting up systemd-resolved..."
+
+  # Release resolv.conf from Tailscale while it changes hands.
+  if cmd_exists tailscale && tailscale debug prefs 2>/dev/null | grep -q '"CorpDNS": true'; then
+    ts_dns=1
+    sudo tailscale set --accept-dns=false
+  fi
+
+  sudo systemctl enable --now systemd-resolved.service
+  sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+  printf '[main]\ndns=systemd-resolved\n' | sudo tee /etc/NetworkManager/conf.d/dns.conf >/dev/null
+  sudo systemctl restart NetworkManager.service
+  nm-online -q -t 30 || warn "Network not back after 30s"
+
+  if cmd_exists tailscale; then
+    sudo systemctl restart tailscaled.service
+    if ((ts_dns)); then
+      sudo tailscale set --accept-dns=true
+    fi
+  fi
+
+  resolvectl status --no-pager | head -20
+  if getent hosts archlinux.org >/dev/null; then
+    success "DNS works through systemd-resolved"
+  else
+    err "DNS lookup failed. Check: resolvectl status"
+    return 1
+  fi
+}
+
 setup_herdr() {
   if cmd_exists herdr; then
     info "Herdr already installed, updating..."
@@ -776,6 +812,9 @@ run_setup() {
 
   install_other_packages
 
+  # DNS through systemd-resolved, before Tailscale or a VPN is set up
+  setup_dns
+
   # Herdr
   setup_herdr
 
@@ -817,6 +856,7 @@ usage() {
     --setup-stow               Init submodules, stow dotfiles, enable user units
     --setup-tmux-plugins       Install TPM and the tmux plugins
     --setup-herdr              Install or update Herdr and its agent integrations
+    --setup-dns                Route DNS through systemd-resolved (Tailscale/VPN safe)
     --setup-rofi               Setup rofi launcher
     --setup-nvim               Setup Neovim
     --setup-gpg                Setup GPG
@@ -854,6 +894,7 @@ fns["-h"]=usage
 fns["--setup-stow"]=setup_stow
 fns["--setup-tmux-plugins"]=setup_tmux_plugins
 fns["--setup-herdr"]=setup_herdr
+fns["--setup-dns"]=setup_dns
 fns["--setup-rofi"]=setup_rofi
 fns["--setup-nvim"]=setup_nvim
 fns["--setup-gpg"]=setup_gpg
