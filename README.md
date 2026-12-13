@@ -21,6 +21,12 @@ The managed files live in `stow_files/`. To symlink them into `~`:
 stow -t ~ stow_files
 ```
 
+On a new machine, prefer `./my-arch-setup --setup-stow`. It first creates
+`~/.claude`, `~/.gnupg`, `~/.pi/agent/extensions`, `~/.config/herdr`,
+`~/.config/pulse` and `~/.config/systemd/user` as real directories. Without
+them, stow links each one as a single symlink into this repo, and the tools
+then write credentials, keys and sockets into `stow_files/`.
+
 Use `--adopt` when setting up for the first time on a machine that already has some of these files — this pulls the existing files into the stow directory first. Be careful: it will overwrite files already in `stow_files/`.
 
 ```bash
@@ -49,6 +55,9 @@ Notable setup commands:
 
 | Flag | Description |
 |---|---|
+| `--setup-stow` | Init submodules, stow dotfiles, enable systemd user units |
+| `--setup-tmux-plugins` | Install TPM and the tmux plugins |
+| `--setup-herdr` | Install or update Herdr and its Claude/Pi integrations |
 | `--setup-i3` | i3 window manager + py3status + brightness controls |
 | `--setup-nvim` | Neovim (pacman or nightly from AUR) |
 | `--setup-emacs` | Emacs (pacman or build from source) |

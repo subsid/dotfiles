@@ -386,6 +386,85 @@ setup_cron_jobs() {
   read -r -p "Press Enter to continue..."
 }
 
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Tools write credentials, keys, sockets and enable links into these dirs.
+# Stow links a missing target dir as one symlink into the repo, so these
+# must exist as real dirs before the first stow.
+STOW_REAL_DIRS=(
+  .claude
+  .gnupg
+  .pi/agent/extensions
+  .config/herdr
+  .config/pulse
+  .config/systemd/user
+)
+
+setup_stow() {
+  local dir
+  info "Initializing git submodules..."
+  git -C "$DOTFILES" submodule update --init ||
+    warn "Submodule update failed. The submodules use SSH URLs: add a GitHub SSH key first."
+
+  for dir in "${STOW_REAL_DIRS[@]}"; do
+    mkdir -p "$HOME/$dir"
+  done
+  chmod 700 "$HOME/.gnupg"
+
+  info "Linking dotfiles into ~..."
+  if ! stow -d "$DOTFILES" -t "$HOME" stow_files; then
+    err "Stow found conflicts. Move the files listed above away, or adopt them:"
+    echo "  stow -d $DOTFILES -t ~ stow_files --adopt"
+    return 1
+  fi
+  "$DOTFILES/scripts/stow-verify" >/dev/null || warn "stow-verify found issues. Run scripts/stow-verify for details."
+  success "Dotfiles linked"
+
+  enable_user_units
+}
+
+# Enable the systemd user units that this repo ships.
+enable_user_units() {
+  local unit
+  systemctl --user daemon-reload
+  for unit in "$DOTFILES"/stow_files/.config/systemd/user/*.service; do
+    [[ -e $unit ]] || continue
+    info "Enabling $(basename "$unit")..."
+    systemctl --user enable "$(basename "$unit")"
+  done
+}
+
+setup_tmux_plugins() {
+  local tpm="$HOME/.tmux/plugins/tpm"
+  if [[ ! -d $tpm ]]; then
+    info "Installing TPM (tmux plugin manager)..."
+    git clone https://github.com/tmux-plugins/tpm "$tpm"
+  fi
+  # Reads @plugin lines from the stowed tmux.conf; tmux need not be running.
+  "$tpm/bin/install_plugins"
+  success "tmux plugins installed"
+}
+
+setup_herdr() {
+  if cmd_exists herdr; then
+    info "Herdr already installed, updating..."
+    herdr update
+    return 0
+  fi
+
+  info "Installing Herdr..."
+  if ask_yn "Install Herdr TUI (terminal workspace manager for coding agents)?"; then
+    curl -fsSL https://herdr.dev/install.sh | sh
+    success "Herdr installed successfully"
+    # Agent integrations report pane state to herdr. Hooks live in ~/.claude
+    # and ~/.pi/agent, so each machine needs its own install.
+    herdr integration install claude || warn "Could not install the Claude integration"
+    herdr integration install pi || warn "Could not install the Pi integration"
+  else
+    info "Skipping Herdr installation..."
+  fi
+}
+
 setup_rustup() {
   if cmd_exists rustup; then
     info "Rustup already installed, updating..."
@@ -491,6 +570,7 @@ install_pacman_packages() {
     libqalculate
     tmux
     stow
+    shellcheck
     speedtest-cli
     inotify-tools
     sqlite
@@ -680,12 +760,20 @@ run_setup() {
   echo "  $ git submodule update"
   read -r -p "Press Enter to continue..."
 
-  # Ensure yay is available
-  ensure_yay
+  # Ensure yay is available; AUR steps check again and skip without it.
+  ensure_yay || true
 
   # Basics
   install_pacman_packages
+
+  # Dotfiles: before anything that writes into ~/.claude, ~/.pi or ~/.config
+  setup_stow || warn "Stow step failed; fix it and run: $PROG --setup-stow"
+  setup_tmux_plugins
+
   install_other_packages
+
+  # Herdr
+  setup_herdr
 
   # Rust stuff
   setup_rustup
@@ -722,6 +810,9 @@ usage() {
     -h, --help                  Show this help message
 
   Setup commands:
+    --setup-stow               Init submodules, stow dotfiles, enable user units
+    --setup-tmux-plugins       Install TPM and the tmux plugins
+    --setup-herdr              Install or update Herdr and its agent integrations
     --setup-rofi               Setup rofi launcher
     --setup-nvim               Setup Neovim
     --setup-gpg                Setup GPG
@@ -756,6 +847,9 @@ fns["--help"]=usage
 fns["-h"]=usage
 
 # Setup commands
+fns["--setup-stow"]=setup_stow
+fns["--setup-tmux-plugins"]=setup_tmux_plugins
+fns["--setup-herdr"]=setup_herdr
 fns["--setup-rofi"]=setup_rofi
 fns["--setup-nvim"]=setup_nvim
 fns["--setup-gpg"]=setup_gpg

@@ -69,7 +69,10 @@ Use file-specific/manual verification depending on what changed.
 # Verify stow symlinks and stow-managed home links
 ./scripts/stow-verify
 
-# Main tmux sessionizer test suite
+# tmux workspaces + sessionizer (stow_files/bin/tmux-*), isolated tmux server
+bash scripts/test-tmux-workspaces.sh
+
+# Old tmux sessionizer test suite (stow_files/.config/tmux/, used by `tsd`)
 bash stow_files/.config/tmux/test_tmux-sessionizer.sh
 
 # "Single test" equivalent in this repo: run one script check directly
@@ -94,6 +97,24 @@ After changing dotfiles, run:
 4. Reload shell (`source ~/.bash_profile`) or open a new terminal.
 5. Verify the changed behavior in the target tool (bash, tmux, nvim, i3, Claude, Pi, etc.).
 6. Check startup output for warnings/errors.
+7. Check for failed user services: `systemctl --user --failed`
+
+## Long-running user daemons
+
+Start background programs from a systemd user unit, not from an i3 `exec`.
+A bare `exec` line dies silently and nothing restarts it.
+
+- Unit file: `stow_files/.config/systemd/user/<name>.service`
+- Use `Restart=always`, `RestartSec=2`, `StartLimitIntervalSec=0`.
+- Log to the journal. Do not redirect to `/tmp`: systemd-tmpfiles deletes
+  those files after 10 days, so the crash log disappears.
+- Do not log to a file from a program that block-buffers stdout. Run the
+  program under a pty instead:
+  `ExecStart=/usr/bin/script -q -f -e -c "<cmd>" /dev/null`
+- Start the unit from i3 with:
+  `exec --no-startup-id sh -c 'systemctl --user start <name>.service'`
+- Verify with `systemctl --user status <name>` and
+  `journalctl --user -u <name>`.
 
 ## Style guide
 
