@@ -1,4 +1,4 @@
 [ -n "$PS1" ] && source ~/.bash_profile;
 
 
-. "$HOME/.local/share/../bin/env"
+[ -r "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"

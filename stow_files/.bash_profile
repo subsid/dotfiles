@@ -61,8 +61,12 @@ fi
 unset __conda_setup
 # <<< conda initialize <<<
 
-# autoenv initialize
-source "$HOME/.nvm/versions/node/$(nvm version)/lib/node_modules/@hyperupcall/autoenv/activate.sh"
+# autoenv initialize (npm package under the current nvm node)
+if command -v nvm >/dev/null; then
+  autoenv_activate="$HOME/.nvm/versions/node/$(nvm version)/lib/node_modules/@hyperupcall/autoenv/activate.sh"
+  [ -r "$autoenv_activate" ] && source "$autoenv_activate"
+  unset autoenv_activate
+fi
 
 # Display machine name in terminal
 title "$(hostname)"
@@ -78,7 +82,7 @@ export HISTCONTROL=ignorespace:ignoredups
 # Ignore some basic commands
 export HISTIGNORE="history:ls:pwd:clear:vi"
 
-. "$HOME/.cargo/env"
+[ -r "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 check-ssh-agent() {
   # ssh-add -l returns 2 if a connection cannot be opened with the running agent.
@@ -87,6 +91,7 @@ check-ssh-agent() {
 
 # Start ssh-agent if not running
 # https://superuser.com/questions/141044/sharing-the-same-ssh-agent-among-multiple-login-sessions
+mkdir -p ~/.tmp
 check-ssh-agent || export SSH_AUTH_SOCK=~/.tmp/ssh-agent.sock
 check-ssh-agent || eval "$(ssh-agent -s -a ~/.tmp/ssh-agent.sock)" > /dev/null
 
@@ -110,4 +115,4 @@ fi
 alias ts=tmux-sessionizer
 export ORG_PAGES_DIR=~/Dropbox/notes/org_roam_v2/pages
 
-. "$HOME/.local/share/../bin/env"
+[ -r "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
