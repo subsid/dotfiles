@@ -130,11 +130,15 @@ setup_rofi() {
 }
 
 setup_gitsecrets() {
-  info "Setting up git-secrets..."
-  info "Run these commands:"
-  echo "  git clone https://github.com/awslabs/git-secrets $HOME/workspace/git-secrets"
-  echo "  ln -sf $HOME/workspace/git-secrets/git-secrets $HOME/bin/git-secrets"
-  read -r -p "Press Enter to continue..."
+  # stow_files/bin/git-secrets is a symlink into this clone.
+  local dir="$HOME/workspace/git-secrets"
+  if [[ -d $dir ]]; then
+    info "git-secrets already cloned at $dir"
+    return 0
+  fi
+  info "Cloning git-secrets..."
+  git clone https://github.com/awslabs/git-secrets "$dir"
+  success "git-secrets installed"
 }
 
 setup_greenclip() {
